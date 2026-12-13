@@ -138,6 +138,37 @@ def import_hourly_statistics(
     )
 
 
+def import_hourly_means(
+    hass: HomeAssistant,
+    statistic_id: str,
+    kw: float | Callable[[datetime], float],
+    hours: int,
+) -> None:
+    """Import a power sensor's hourly means, in W, over the last `hours` hours.
+
+    Each hour's mean is `kw`, or `kw(start of the hour)`.
+    """
+    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    rows = []
+    for i in range(hours, 0, -1):
+        hour = end - timedelta(hours=i)
+        watts = 1000 * (kw(hour) if callable(kw) else kw)
+        rows.append({"start": hour, "mean": watts, "min": watts, "max": watts})
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": statistic_id,
+            "unit_class": "power",
+            "unit_of_measurement": "W",
+        },
+        rows,
+    )
+
+
 AREA = "SE4"
 CURRENCY = "SEK"
 # Nord Pool's price per MWh in each 15-minute period of a fake day, by hour.
@@ -238,6 +269,8 @@ SENSOR_OPTIONS = {
     CONF_GRID_EXPORT_ENERGY: "sensor.inverter_grid_export_energy",
     CONF_LOAD_ENERGY: "sensor.inverter_load_energy",
 }
+# The car charger's power, whose use is taken off the home's.
+CAR_CHARGER = "sensor.car_charger_power"
 
 
 # A battery the plan can be made for, with its charge sensor.

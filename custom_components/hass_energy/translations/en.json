@@ -64,6 +64,15 @@
               "load_energy": "Ever-increasing kWh the home used."
             }
           },
+          "car": {
+            "name": "Car charging",
+            "data": {
+              "car_charger_power": "Charger power"
+            },
+            "data_description": {
+              "car_charger_power": "Power the car charger draws. It's left out of the home's consumption, so the plan doesn't expect the car to charge every night. Pick a sensor with long-term statistics (one with a state class)."
+            }
+          },
           "battery_settings": {
             "name": "Battery",
             "data": {
@@ -162,6 +171,15 @@
               "grid_import_energy": "Ever-increasing kWh drawn from the grid.",
               "grid_export_energy": "Ever-increasing kWh sent to the grid.",
               "load_energy": "Ever-increasing kWh the home used."
+            }
+          },
+          "car": {
+            "name": "Car charging",
+            "data": {
+              "car_charger_power": "Charger power"
+            },
+            "data_description": {
+              "car_charger_power": "Power the car charger draws. It's left out of the home's consumption, so the plan doesn't expect the car to charge every night. Pick a sensor with long-term statistics (one with a state class)."
             }
           },
           "battery_settings": {

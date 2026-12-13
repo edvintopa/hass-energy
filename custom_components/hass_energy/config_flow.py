@@ -43,6 +43,7 @@ from .const import (
     CONF_BATTERY_OUTPUT_ENERGY,
     CONF_BATTERY_SOC,
     CONF_BATTERY_WEAR_COST,
+    CONF_CAR_CHARGER_POWER,
     CONF_EXPORT_COMPENSATION,
     CONF_GRID_EXPORT_ENERGY,
     CONF_GRID_EXPORT_POWER,
@@ -79,8 +80,9 @@ def _number(
     return NumberSelector(config)
 
 
-# The options, by form section: the measured-data sensors, then the battery and
-# prices the plan is made with. Prices are per kWh, in the Nord Pool currency.
+# The options, by form section: the measured-data sensors, the car charger whose
+# use is left out of the home's, then the battery and prices the plan is made
+# with. Prices are per kWh, in the Nord Pool currency.
 SECTIONS: dict[str, dict[str, Selector]] = {
     "battery": {
         CONF_BATTERY_SOC: _sensor(SensorDeviceClass.BATTERY),
@@ -100,6 +102,9 @@ SECTIONS: dict[str, dict[str, Selector]] = {
         CONF_GRID_IMPORT_ENERGY: _sensor(SensorDeviceClass.ENERGY),
         CONF_GRID_EXPORT_ENERGY: _sensor(SensorDeviceClass.ENERGY),
         CONF_LOAD_ENERGY: _sensor(SensorDeviceClass.ENERGY),
+    },
+    "car": {
+        CONF_CAR_CHARGER_POWER: _sensor(SensorDeviceClass.POWER),
     },
     "battery_settings": {
         CONF_BATTERY_CAPACITY: _number(0.1, 1000, 0.1, UnitOfEnergy.KILO_WATT_HOUR),

@@ -64,6 +64,15 @@
               "load_energy": "Ständigt ökande kWh som hemmet förbrukat."
             }
           },
+          "car": {
+            "name": "Elbilsladdning",
+            "data": {
+              "car_charger_power": "Laddboxens effekt"
+            },
+            "data_description": {
+              "car_charger_power": "Effekt som laddboxen drar. Den dras av från hemmets förbrukning, så att planen inte räknar med att bilen laddar varje natt. Välj en sensor med långtidsstatistik (en med tillståndsklass)."
+            }
+          },
           "battery_settings": {
             "name": "Batteri",
             "data": {
@@ -162,6 +171,15 @@
               "grid_import_energy": "Ständigt ökande kWh köpt från elnätet.",
               "grid_export_energy": "Ständigt ökande kWh sålt till elnätet.",
               "load_energy": "Ständigt ökande kWh som hemmet förbrukat."
+            }
+          },
+          "car": {
+            "name": "Elbilsladdning",
+            "data": {
+              "car_charger_power": "Laddboxens effekt"
+            },
+            "data_description": {
+              "car_charger_power": "Effekt som laddboxen drar. Den dras av från hemmets förbrukning, så att planen inte räknar med att bilen laddar varje natt. Välj en sensor med långtidsstatistik (en med tillståndsklass)."
             }
           },
           "battery_settings": {

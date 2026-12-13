@@ -25,6 +25,8 @@ CONF_SOLAR_ENERGY = "solar_energy"
 CONF_GRID_IMPORT_ENERGY = "grid_import_energy"
 CONF_GRID_EXPORT_ENERGY = "grid_export_energy"
 CONF_LOAD_ENERGY = "load_energy"
+# The car charger's power, taken off the home's consumption. Optional.
+CONF_CAR_CHARGER_POWER = "car_charger_power"
 
 # The battery and prices the plan is made with, in the entry's options. All
 # optional, but there's no plan without the capacity and maximum powers.

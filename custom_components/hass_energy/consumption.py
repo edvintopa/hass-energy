@@ -1,4 +1,8 @@
-"""Home consumption from the Energy dashboard's recorder statistics."""
+"""Home consumption from the Energy dashboard's recorder statistics.
+
+The car charger's power, when set, is taken off, so the home's forecast doesn't
+expect the car's charging every day.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +14,7 @@ from typing import Any
 from homeassistant.components.energy.data import EnergyPreferences, async_get_manager
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import statistics_during_period
-from homeassistant.const import UnitOfEnergy
+from homeassistant.const import UnitOfEnergy, UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
@@ -42,13 +46,14 @@ def home_consumption_statistics(prefs: EnergyPreferences) -> dict[str, int]:
 
 
 async def async_get_consumption(
-    hass: HomeAssistant, window: timedelta
+    hass: HomeAssistant, window: timedelta, charger: str | None = None
 ) -> tuple[float | None, tuple[float, ...]]:
     """Return average home consumption in kW over the last complete hours.
 
     Averages over the hours in the window whose use is known, so a shorter
     history isn't diluted. Also returns the average in each local hour of the
     day (24 values), where an hour with no statistics gets the overall average.
+    What the `charger` power sensor drew is left out (see `without_car`).
     Returns None and no hours when there is nothing to average.
     """
     prefs = (await async_get_manager(hass)).data
@@ -58,7 +63,7 @@ async def async_get_consumption(
 
     end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
     by_hour = await get_instance(hass).async_add_executor_job(
-        _hourly_change, hass, signs, end - window, end
+        _hourly_change, hass, signs, charger, end - window, end
     )
     if not by_hour:
         return None, ()
@@ -101,21 +106,46 @@ def hourly_change(
     return {hour: kwh for hour, kwh in by_hour.items() if hour not in unknown}
 
 
+def without_car(
+    by_hour: Mapping[float, float], rows: list[Mapping[str, Any]]
+) -> dict[float, float]:
+    """Return the kWh in each hour less what the car charger drew in it.
+
+    `rows` are the charger power's hourly statistics, whose mean in kW is the
+    kWh it drew that hour. An hour with no mean is left out, as how much of it
+    went to the car isn't known. With no means at all, its sensor keeps no
+    statistics, and nothing is taken off rather than leaving out every hour.
+    """
+    means = {
+        row["start"]: mean for row in rows if (mean := row.get("mean")) is not None
+    }
+    if not means:
+        return dict(by_hour)
+    return {hour: kwh - means[hour] for hour, kwh in by_hour.items() if hour in means}
+
+
 def _hourly_change(
-    hass: HomeAssistant, signs: dict[str, int], start: datetime, end: datetime
+    hass: HomeAssistant,
+    signs: dict[str, int],
+    charger: str | None,
+    start: datetime,
+    end: datetime,
 ) -> dict[float, float]:
     """Return the signed kWh change in each known hour, by its start.
 
-    Runs in the recorder thread; all statistics are fetched in one query, with
-    one row more before `start` to tell whether the first row follows a gap.
+    Runs in the recorder thread; all statistics, the charger's power included,
+    are fetched in one query, with one row more before `start` to tell whether
+    the first row follows a gap.
     """
     rows = statistics_during_period(
         hass,
         start - timedelta(seconds=HOUR),
         end,
-        set(signs),
+        set(signs) | ({charger} if charger else set()),
         "hour",
-        {"energy": UnitOfEnergy.KILO_WATT_HOUR},
-        {"change"},
+        {"energy": UnitOfEnergy.KILO_WATT_HOUR, "power": UnitOfPower.KILO_WATT},
+        {"change", "mean"},
     )
-    return hourly_change(signs, rows, start.timestamp())
+    charger_rows = rows.pop(charger, []) if charger else []
+    by_hour = hourly_change(signs, rows, start.timestamp())
+    return without_car(by_hour, charger_rows) if charger else by_hour

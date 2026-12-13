@@ -36,6 +36,7 @@ from .const import (
     CONF_BATTERY_MAX_SOC,
     CONF_BATTERY_MIN_SOC,
     CONF_BATTERY_WEAR_COST,
+    CONF_CAR_CHARGER_POWER,
     CONF_EXPORT_COMPENSATION,
     CONF_IMPORT_FEE,
     CONF_NORDPOOL_AREA,
@@ -160,7 +161,11 @@ class HassEnergyCoordinator(DataUpdateCoordinator[EnergyData]):
         now = dt_util.now()
         start, end = _chart_range(now)
         (average, by_hour), prices, solar, measured = await asyncio.gather(
-            async_get_consumption(self.hass, CONSUMPTION_WINDOW),
+            async_get_consumption(
+                self.hass,
+                CONSUMPTION_WINDOW,
+                self.config_entry.options.get(CONF_CAR_CHARGER_POWER),
+            ),
             self._async_prices(now, start, end),
             self._async_solar(start, end),
             self._async_measured(start, now),

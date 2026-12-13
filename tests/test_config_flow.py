@@ -15,6 +15,7 @@ from custom_components.hass_energy.const import (
     CONF_BATTERY_MAX_SOC,
     CONF_BATTERY_MIN_SOC,
     CONF_BATTERY_SOC,
+    CONF_CAR_CHARGER_POWER,
     CONF_EXPORT_COMPENSATION,
     CONF_IMPORT_FEE,
     CONF_LOAD_POWER,
@@ -29,6 +30,7 @@ from custom_components.hass_energy.const import (
 
 from .common import (
     AREA,
+    CAR_CHARGER,
     SENSOR_OPTIONS,
     add_fake_nordpool,
     async_setup_integration,
@@ -57,6 +59,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
         "battery",
         "power",
         "energy",
+        "car",
         "battery_settings",
         "prices",
     }
@@ -67,6 +70,7 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
             "battery": {CONF_BATTERY_SOC: SENSOR_OPTIONS[CONF_BATTERY_SOC]},
             "power": {CONF_PV_POWER: SENSOR_OPTIONS[CONF_PV_POWER]},
             "energy": {CONF_SOLAR_ENERGY: SENSOR_OPTIONS[CONF_SOLAR_ENERGY]},
+            "car": {CONF_CAR_CHARGER_POWER: CAR_CHARGER},
             "battery_settings": {},
             "prices": {},
         },
@@ -75,8 +79,11 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     assert result["title"] == f"HASS Energy {AREA}"
     assert result["data"] == user_input
     assert result["result"].options == {
-        key: SENSOR_OPTIONS[key]
-        for key in (CONF_BATTERY_SOC, CONF_PV_POWER, CONF_SOLAR_ENERGY)
+        **{
+            key: SENSOR_OPTIONS[key]
+            for key in (CONF_BATTERY_SOC, CONF_PV_POWER, CONF_SOLAR_ENERGY)
+        },
+        CONF_CAR_CHARGER_POWER: CAR_CHARGER,
     }
 
 
@@ -96,6 +103,7 @@ async def test_sensors_are_optional(hass: HomeAssistant) -> None:
             "battery": {},
             "power": {},
             "energy": {},
+            "car": {},
             "battery_settings": {},
             "prices": {},
         },
@@ -128,6 +136,7 @@ async def test_options_flow_changes_sensors(hass: HomeAssistant) -> None:
             "battery": {},
             "power": {CONF_LOAD_POWER: SENSOR_OPTIONS[CONF_LOAD_POWER]},
             "energy": {},
+            "car": {},
             "battery_settings": {},
             "prices": {},
         },
@@ -148,6 +157,7 @@ async def test_options_flow_battery_and_prices(hass: HomeAssistant) -> None:
             "battery": {},
             "power": {},
             "energy": {},
+            "car": {},
             "battery_settings": {
                 CONF_BATTERY_CAPACITY: 10.0,
                 CONF_BATTERY_MAX_CHARGE: 5.0,
@@ -272,6 +282,7 @@ async def test_battery_that_cant_be_planned(
         "battery": {},
         "power": {},
         "energy": {},
+        "car": {},
         "battery_settings": battery_settings,
         "prices": {},
     }
@@ -304,6 +315,7 @@ async def test_setup_checks_the_battery(hass: HomeAssistant) -> None:
         "battery": {},
         "power": {},
         "energy": {},
+        "car": {},
         "battery_settings": {CONF_BATTERY_MAX_CHARGE: 5.0},
         "prices": {},
     }

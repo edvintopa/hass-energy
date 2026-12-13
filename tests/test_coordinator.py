@@ -15,11 +15,15 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_wait_recording_done,
+)
 
 from custom_components.hass_energy.const import (
     CONF_BATTERY_CAPACITY,
     CONF_BATTERY_MAX_CHARGE,
     CONF_BATTERY_SOC,
+    CONF_CAR_CHARGER_POWER,
     CONF_PV_POWER,
     LIVE_COOLDOWN,
     MEASURED_REFRESH_SECOND,
@@ -33,6 +37,7 @@ from custom_components.hass_energy.planner import plan_battery
 from .common import (
     AREA,
     AVERAGE_CONSUMPTION,
+    CAR_CHARGER,
     CURRENCY,
     EXPECTED_AVERAGE_KW,
     PLAN_OPTIONS,
@@ -43,6 +48,7 @@ from .common import (
     async_add_fake_solar_forecasts,
     async_link_solar_forecasts,
     async_setup_integration,
+    import_hourly_means,
     set_power,
     set_soc,
 )
@@ -311,6 +317,27 @@ async def test_plan(hass: HomeAssistant) -> None:
     assert entry.runtime_data.data.consumption_by_hour == pytest.approx(
         [EXPECTED_AVERAGE_KW] * 24
     )
+
+
+@pytest.mark.usefixtures("energy_dashboard")
+async def test_plan_without_car(hass: HomeAssistant) -> None:
+    """The car charger set in the options is taken off the home's forecast."""
+    import_hourly_means(
+        hass,
+        CAR_CHARGER,
+        lambda start: 0.5 if dt_util.as_local(start).hour == 3 else 0.0,
+        hours=250,
+    )
+    await async_wait_recording_done(hass)
+    set_soc(hass, PLAN_OPTIONS[CONF_BATTERY_SOC], 50)
+    entry = await async_setup_integration(
+        hass, options={**PLAN_OPTIONS, CONF_CAR_CHARGER_POWER: CAR_CHARGER}
+    )
+
+    by_hour = entry.runtime_data.data.consumption_by_hour
+    assert by_hour[3] == pytest.approx(EXPECTED_AVERAGE_KW - 0.5)
+    assert by_hour[4] == pytest.approx(EXPECTED_AVERAGE_KW)
+    assert entry.runtime_data.data.plan
 
 
 @pytest.mark.parametrize(

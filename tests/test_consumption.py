@@ -133,14 +133,33 @@ def test_hourly_change_leaves_out_unknown_hours() -> None:
 
 def test_without_car() -> None:
     """Each hour loses the charger's mean kW, and one without a mean is left out."""
-    by_hour = {3600.0: 1.0, 7200.0: 4.0, 10800.0: 1.0}
+    by_hour = {3600.0: 1.0, 7200.0: 4.0, 10800.0: 1.0, 14400.0: 1.0}
     rows = [
-        {"start": 0.0, "mean": 2.0},
         {"start": 3600.0, "mean": 0.0},
         {"start": 7200.0, "mean": 3.0},
         {"start": 10800.0, "mean": None},
+        {"start": 14400.0, "mean": 0.0},
     ]
-    assert without_car(by_hour, rows) == {3600.0: 1.0, 7200.0: 1.0}
+    assert without_car(by_hour, rows) == {3600.0: 1.0, 7200.0: 1.0, 14400.0: 1.0}
+
+
+def test_without_car_outside_its_statistics() -> None:
+    """Before the charger's first mean and after its last, nothing is taken off.
+
+    Even when its only mean is outside the hours averaged.
+    """
+    by_hour = {3600.0: 2.0, 7200.0: 4.0, 10800.0: 2.0}
+    assert without_car(by_hour, [{"start": 7200.0, "mean": 3.0}]) == {
+        3600.0: 2.0,
+        7200.0: 1.0,
+        10800.0: 2.0,
+    }
+    assert without_car(by_hour, [{"start": 0.0, "mean": 3.0}]) == by_hour
+
+
+def test_without_car_never_below_zero() -> None:
+    """A charger reading more than the home used leaves the hour at 0."""
+    assert without_car({3600.0: 1.0}, [{"start": 3600.0, "mean": 1.5}]) == {3600.0: 0.0}
 
 
 def test_without_car_without_statistics() -> None:
@@ -190,3 +209,16 @@ async def test_charger_without_statistics_is_ignored(hass: HomeAssistant) -> Non
     _, by_hour = await async_get_consumption(hass, CONSUMPTION_WINDOW, CAR_CHARGER)
     assert by_hour[2] == pytest.approx(4.0)
     assert by_hour[3] == pytest.approx(1.0)
+
+
+@pytest.mark.usefixtures("stockholm_afternoon")
+async def test_charger_with_short_history(hass: HomeAssistant) -> None:
+    """A charger with statistics for the last hours only keeps the rest of the
+    history, with nothing taken off it.
+    """
+    import_hourly_means(hass, CAR_CHARGER, 0.0, hours=3)
+    await _grid_with_car_at_two(hass)
+
+    _, by_hour = await async_get_consumption(hass, CONSUMPTION_WINDOW, CAR_CHARGER)
+    assert by_hour[2] == pytest.approx(4.0)
+    assert by_hour[12] == pytest.approx(1.0)

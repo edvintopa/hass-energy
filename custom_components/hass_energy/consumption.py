@@ -112,16 +112,24 @@ def without_car(
     """Return the kWh in each hour less what the car charger drew in it.
 
     `rows` are the charger power's hourly statistics, whose mean in kW is the
-    kWh it drew that hour. An hour with no mean is left out, as how much of it
-    went to the car isn't known. With no means at all, its sensor keeps no
-    statistics, and nothing is taken off rather than leaving out every hour.
+    kWh it drew that hour. Between its first and last mean, an hour with no
+    mean is left out, as how much of it went to the car isn't known. Outside
+    them (before the sensor kept statistics, after they stopped, or with none
+    at all) nothing is taken off, so a new or failing charger never shrinks the
+    history that's averaged. No hour goes below 0: a reading that lags the
+    meters can take off more than the home used in that hour.
     """
     means = {
         row["start"]: mean for row in rows if (mean := row.get("mean")) is not None
     }
     if not means:
         return dict(by_hour)
-    return {hour: kwh - means[hour] for hour, kwh in by_hour.items() if hour in means}
+    first, last = min(means), max(means)
+    return {
+        hour: max(0.0, kwh - means[hour]) if hour in means else kwh
+        for hour, kwh in by_hour.items()
+        if hour in means or not first <= hour <= last
+    }
 
 
 def _hourly_change(

@@ -70,7 +70,7 @@
               "car_charger_power": "Laddboxens effekt"
             },
             "data_description": {
-              "car_charger_power": "Effekt som laddboxen drar. Den räknas bort från hemmets förbrukning, så att planen inte räknar med att bilen laddar varje natt. Välj en sensor med långtidsstatistik (en med tillståndsklass)."
+              "car_charger_power": "Effekt som laddboxen drar. Den dras av från hemmets förbrukning, så att planen inte räknar med att bilen laddar varje natt. Välj en sensor med långtidsstatistik (en med tillståndsklass)."
             }
           },
           "battery_settings": {
@@ -179,7 +179,7 @@
               "car_charger_power": "Laddboxens effekt"
             },
             "data_description": {
-              "car_charger_power": "Effekt som laddboxen drar. Den räknas bort från hemmets förbrukning, så att planen inte räknar med att bilen laddar varje natt. Välj en sensor med långtidsstatistik (en med tillståndsklass)."
+              "car_charger_power": "Effekt som laddboxen drar. Den dras av från hemmets förbrukning, så att planen inte räknar med att bilen laddar varje natt. Välj en sensor med långtidsstatistik (en med tillståndsklass)."
             }
           },
           "battery_settings": {
